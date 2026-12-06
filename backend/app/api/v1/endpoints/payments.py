@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.group_access import require_order_member
 from app.models.user import User
 from app.schemas.payment import (
     PaymentCreateRequest,
@@ -68,6 +69,7 @@ def get_payment_summary(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    require_order_member(db, group_order_id, current_user)
     return get_order_payment_summary(
         db=db,
         group_order_id=group_order_id,
