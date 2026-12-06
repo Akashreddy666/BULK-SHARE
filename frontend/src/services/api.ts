@@ -4,6 +4,7 @@ import {
   Neighborhood,
   User,
   BuyingGroup,
+  GroupTimelineEvent,
   CreateGroupInput,
   GroupInvitation,
   Product,
@@ -151,6 +152,7 @@ export const api = {
     return request<BuyingGroup[]>(`/groups${qs}`)
   },
   getGroup: (id: string) => request<BuyingGroup>(`/groups/${id}`),
+  getGroupTimeline: (id: string) => request<GroupTimelineEvent[]>(`/groups/${id}/timeline`),
   createGroup: (data: CreateGroupInput) =>
     request<BuyingGroup>('/groups', {
       method: 'POST',
