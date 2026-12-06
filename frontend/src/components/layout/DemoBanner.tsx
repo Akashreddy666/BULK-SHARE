@@ -1,6 +1,8 @@
 import { Info } from 'lucide-react'
+import { demoModeEnabled } from '@/lib/demoMode'
 
 export function DemoBanner() {
+  if (!demoModeEnabled) return null
   return (
     <aside aria-label="Demonstration notice" className="bg-brand-900 text-white">
       <div className="site-container flex items-start justify-center gap-2 py-2 text-xs leading-relaxed sm:items-center sm:text-sm">
