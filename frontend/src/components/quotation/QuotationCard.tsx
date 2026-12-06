@@ -26,7 +26,7 @@ export const QuotationCard: React.FC<QuotationCardProps> = ({
 
   return (
     <Card
-      className={`relative overflow-hidden transition-all duration-200 ${
+      className={`premium-card quote-motion-card relative overflow-hidden transition-all duration-200 ${
         isLowestPrice ? 'border-2 border-emerald-500 shadow-md ring-2 ring-emerald-50' : 'border border-stone-200'
       }`}
     >
@@ -113,7 +113,7 @@ export const QuotationCard: React.FC<QuotationCardProps> = ({
 
         {/* Expanded Line Items Table */}
         {showItems && (
-          <div className="table-scroll mt-4 border-t border-line pt-3" role="region" tabIndex={0} aria-label="Quotation line items">
+          <div className="motion-stage table-scroll mt-4 border-t border-line pt-3" role="region" tabIndex={0} aria-label="Quotation line items">
             <table className="w-full min-w-[32rem] text-left text-sm">
               <thead className="bg-stone-100/70 text-stone-600 font-semibold">
                 <tr>
