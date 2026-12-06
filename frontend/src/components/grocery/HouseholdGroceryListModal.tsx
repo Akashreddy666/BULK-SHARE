@@ -168,7 +168,7 @@ export const HouseholdGroceryListModal: React.FC<HouseholdGroceryListModalProps>
             {items.map((item) => {
               const variant = item.variant
               const isBusy = updatingItemId === item.id
-              const itemTotal = item.estimated_item_retail_total || 0
+              const itemTotal = item.estimated_item_retail_total ?? ((variant?.reference_retail_price ?? 0) * item.pack_quantity)
 
               return (
                 <div
