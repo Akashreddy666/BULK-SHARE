@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
+import { useScrollReveal } from '@/hooks/useScrollReveal'
 import {
   BadgeCheck, ChevronDown, ClipboardList, FlaskConical, HandCoins, LockKeyhole, MapPin,
   Minus, PackageCheck, Plus, Scale, ShoppingBag, Truck, UsersRound,
@@ -42,6 +43,8 @@ function scrollToCalculator() {
 }
 
 export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashboard }: LandingPageProps) {
+  const pageRef = useRef<HTMLDivElement>(null)
+  useScrollReveal(pageRef)
   const [productIndex, setProductIndex] = useState(0)
   const [householdPacks, setHouseholdPacks] = useState(2)
   const [groupPacks, setGroupPacks] = useState(15)
@@ -55,10 +58,10 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
   const start = onNavigateToDashboard ?? (() => onOpenAuth('register'))
 
   return (
-    <div>
+    <div ref={pageRef}>
       <section id="landing" tabIndex={-1} aria-labelledby="hero-title" className="bg-canvas outline-none">
         <div className="site-container grid gap-8 py-10 sm:py-14 lg:grid-cols-[.94fr_1.06fr] lg:items-center lg:gap-12 lg:py-[4.25rem]">
-          <div className="page-enter min-w-0">
+          <div className="hero-copy min-w-0">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800">
               <MapPin aria-hidden="true" className="size-4" /> Neighborhood grocery buying
             </p>
@@ -78,7 +81,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
             </div>
           </div>
 
-          <figure className="relative isolate min-w-0 overflow-hidden rounded-[1.75rem] bg-brand-100 shadow-panel">
+          <figure className="hero-visual relative isolate min-w-0 overflow-hidden rounded-[1.75rem] bg-brand-100 shadow-panel">
             <picture>
               <source media="(max-width: 640px)" srcSet="/pantry/hero-small.webp" />
               <img src="/pantry/hero.webp" alt="Rice, lentils, flour and sunflower oil beside an olive canvas market bag" width="1440" height="960" fetchPriority="high" className="aspect-[4/3] w-full object-cover sm:aspect-[6/5]" />
@@ -90,10 +93,10 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
       <section id="how-it-works" tabIndex={-1} aria-labelledby="steps-title" className="border-y border-line bg-white py-12 outline-none sm:py-16">
         <div className="site-container">
-          <h2 id="steps-title" className="section-title">How BULK SHARE works</h2>
-          <ol className="mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <h2 id="steps-title" data-reveal="up" className="section-title">How BULK SHARE works</h2>
+          <ol className="stagger-grid mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {steps.map(({ icon: Icon, title, copy }) => (
-              <li key={title} className="rounded-panel border border-line bg-canvas p-5">
+              <li key={title} data-reveal="soft" className="interactive-card rounded-panel border border-line bg-canvas p-5">
                 <span className="icon-tile bg-white"><Icon aria-hidden="true" className="size-5" /></span>
                 <h3 className="mt-4 text-base font-bold tracking-tight">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{copy}</p>
@@ -105,11 +108,11 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
       <section id="calculator" tabIndex={-1} aria-labelledby="calculator-title" className="py-12 outline-none sm:py-16">
         <div className="site-container">
-          <div className="mb-7">
+          <div className="mb-7" data-reveal="up">
             <h2 id="calculator-title" className="section-title">Calculate your household savings</h2>
             <p className="mt-2 max-w-2xl text-slate-700">See how the total packs in your group can change the price of a pantry staple.</p>
           </div>
-          <div className="grid overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-panel md:grid-cols-[1.2fr_1fr]">
+          <div data-reveal="soft" className="grid overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-panel md:grid-cols-[1.2fr_1fr]">
             <div className="space-y-6 p-5 sm:p-8">
               <div>
                 <label htmlFor="savings-product" className="mb-2 block text-sm font-bold">Pantry staple</label>
@@ -159,11 +162,11 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
       <section aria-labelledby="pantry-title" className="border-y border-line bg-white py-12 sm:py-16">
         <div className="site-container">
-          <h2 id="pantry-title" className="section-title">Everyday pantry staples</h2>
+          <h2 id="pantry-title" data-reveal="up" className="section-title">Everyday pantry staples</h2>
           <p className="mt-2 text-slate-700">Sample sealed packs and wholesale volume pricing tiers.</p>
-          <div className="mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="stagger-grid mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {pantry.map((item, index) => item.image && (
-              <article key={item.id} className="flex min-w-0 flex-col overflow-hidden rounded-panel border border-line bg-white shadow-panel transition-shadow hover:shadow-md">
+              <article key={item.id} data-reveal="soft" className="interactive-card product-card-motion flex min-w-0 flex-col overflow-hidden rounded-panel border border-line bg-white shadow-panel">
                 <img src={item.image} alt="" width="480" height="480" loading="lazy" decoding="async" className="aspect-[8/5] w-full bg-brand-50 object-cover" />
                 <div className="flex flex-1 flex-col p-4">
                   <h3 className="text-lg font-bold tracking-tight text-brand-950">{item.name}</h3>
@@ -183,14 +186,14 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
       <section id="groups" tabIndex={-1} aria-labelledby="groups-title" className="py-12 outline-none sm:py-16">
         <div className="site-container grid items-start gap-8 lg:grid-cols-[.85fr_1.15fr]">
-          <div>
+          <div data-reveal="up">
             <h2 id="groups-title" className="section-title">Buy as a neighborhood.</h2>
             <p className="mt-3 max-w-md leading-relaxed text-slate-700">A few packs from each household can unlock a price tier for the group. Join a public pool nearby, use an invite, or create one for your community.</p>
             <Button className="mt-5" onClick={start}>{onNavigateToDashboard ? 'Find buying groups' : 'Get started with groups'}</Button>
           </div>
-          <div id="rules" className="grid gap-3 sm:grid-cols-2">
+          <div id="rules" className="stagger-grid grid gap-3 sm:grid-cols-2">
             {trust.map(({ icon: Icon, title, copy }) => (
-              <article key={title} className="rounded-panel border border-line bg-white p-5 shadow-panel">
+              <article key={title} data-reveal="soft" className="interactive-card rounded-panel border border-line bg-white p-5 shadow-panel">
                 <span className="icon-tile"><Icon aria-hidden="true" className="size-5" /></span>
                 <h3 className="mt-3 font-bold text-brand-950">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">{copy}</p>
@@ -202,8 +205,8 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
       <section id="faq" tabIndex={-1} aria-labelledby="faq-title" className="border-y border-line bg-white py-12 outline-none sm:py-16">
         <div className="site-container grid gap-6 lg:grid-cols-[.85fr_1.15fr]">
-          <h2 id="faq-title" className="section-title">Common questions</h2>
-          <div className="divide-y divide-line border-y border-line">
+          <h2 id="faq-title" data-reveal="up" className="section-title">Common questions</h2>
+          <div data-reveal="up" className="divide-y divide-line border-y border-line">
             {questions.map(({ question, answer }) => (
               <details key={question} className="group">
                 <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm py-3 font-bold text-brand-950">
@@ -218,7 +221,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
       </section>
 
       <section aria-labelledby="start-title" className="site-container py-10 sm:py-14">
-        <div className="flex flex-wrap items-center justify-between gap-6 rounded-[1.75rem] bg-limewash p-6 sm:p-9">
+        <div data-reveal="soft" className="flex flex-wrap items-center justify-between gap-6 rounded-[1.75rem] bg-limewash p-6 sm:p-9">
           <div>
             <h2 id="start-title" className="section-title">Ready to shop together?</h2>
             <p className="mt-2 text-brand-900">Start with a neighborhood buying group or explore the simulated shopping flow.</p>

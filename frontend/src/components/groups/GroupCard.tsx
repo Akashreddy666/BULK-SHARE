@@ -35,7 +35,7 @@ export function GroupCard({ group, onSelect, isJoining, onJoin, onOpenMyList }: 
   const canJoin = !group.is_member && !isPrivate && group.status === 'OPEN' && !!onJoin
 
   return (
-    <Card className="flex h-full flex-col transition-shadow hover:shadow-md">
+    <Card className="interactive-card flex h-full flex-col">
       <CardHeader className="border-b-0 pb-0">
         <div className="mb-3 flex flex-wrap items-center gap-1.5">
           <Badge variant={status.color}>{status.label}</Badge>

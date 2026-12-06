@@ -5,7 +5,7 @@ import { Card } from '@/components/ui/Card'
 import { cn } from '@/lib/utils'
 
 export function Dashboard({ children }: { children: ReactNode }) {
-  return <div className="site-container page-enter space-y-6 py-7 sm:space-y-8 sm:py-10">{children}</div>
+  return <div className="site-container dashboard-entrance space-y-6 py-7 sm:space-y-8 sm:py-10">{children}</div>
 }
 
 export function DashboardHeader({ role, title, description, icon: Icon, children }: {
@@ -37,7 +37,7 @@ export function Metric({ label, value, caption, icon: Icon }: {
   icon: LucideIcon
 }) {
   return (
-    <Card className="p-4 sm:p-5">
+    <Card className="metric-card p-4 sm:p-5">
       <div className="flex items-start gap-3">
         <span className="icon-tile"><Icon aria-hidden="true" className="size-5" /></span>
         <dl className="min-w-0">
