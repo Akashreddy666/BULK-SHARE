@@ -6,7 +6,6 @@ from sqlalchemy import select, delete
 from sqlalchemy.orm import Session
 
 from app.main import app
-from app.core.database import SessionLocal
 from app.core.security import create_demo_token
 from app.models.user import User, UserRole
 from app.models.group import BuyingGroup, GroupStatus, GroupVisibility
@@ -31,10 +30,8 @@ client = TestClient(app)
 
 
 @pytest.fixture(scope="module")
-def db_session():
-    session = SessionLocal()
-    yield session
-    session.close()
+def db_session(module_db_session: Session):
+    yield module_db_session
 
 
 @pytest.fixture(scope="module")
