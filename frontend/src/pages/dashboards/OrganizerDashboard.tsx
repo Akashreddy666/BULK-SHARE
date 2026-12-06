@@ -248,7 +248,7 @@ export function OrganizerDashboard({ onOpenHousehold }: { onOpenHousehold: () =>
       </div>
 
       {activeGroup && (
-        <div className="space-y-4 rounded-panel border border-line bg-white p-4 sm:p-5">
+        <div className="premium-card space-y-4 rounded-panel border border-line bg-white p-4 sm:p-5">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 basis-56">
               <label htmlFor="active-organizer-group" className="mb-1.5 block text-sm font-bold">Selected group</label>
@@ -259,7 +259,7 @@ export function OrganizerDashboard({ onOpenHousehold }: { onOpenHousehold: () =>
             {activeGroup.status === 'OPEN' && <Button variant="outline" onClick={() => setEditingGroup(activeGroup)}><Settings aria-hidden="true" className="size-4" /> Group settings</Button>}
           </div>
           {currentStep >= 0 && (
-            <ol aria-label="Group timeline" className="grid gap-2 sm:grid-cols-5">
+            <ol aria-label="Group timeline" className="list-stagger grid gap-2 sm:grid-cols-5">
               {lifecycle.map(({ label }, index) => (
                 <li key={label} aria-current={index === currentStep ? 'step' : undefined} className={`flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm ${index === currentStep ? 'bg-brand-50 font-bold text-brand-950' : 'text-slate-600'}`}>
                   {index < currentStep ? <CheckCircle2 aria-label="Complete" className="size-4 shrink-0 text-brand-700" /> : <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${index === currentStep ? 'bg-brand-700' : 'bg-line'}`} />}
@@ -310,7 +310,7 @@ export function OrganizerDashboard({ onOpenHousehold }: { onOpenHousehold: () =>
               </CardContent>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="list-stagger grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {organizedGroups.map((g) => (
                 <div key={g.id} className="flex min-w-0 flex-col">
                   <GroupCard

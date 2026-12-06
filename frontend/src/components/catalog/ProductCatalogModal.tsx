@@ -167,11 +167,11 @@ export const ProductCatalogModal: React.FC<ProductCatalogModalProps> = ({
         ) : visibleProducts.length === 0 ? (
           <p className="rounded-panel border border-line bg-canvas p-5 text-sm text-slate-700">No packs match your search or category.</p>
         ) : (
-          <div className="space-y-3">
+          <div className="list-stagger space-y-3">
             {visibleProducts.map((product) => (
               <div
                 key={product.id}
-                className="space-y-3 rounded-panel border border-line bg-white p-4"
+                className="product-list-card premium-card space-y-3 rounded-panel border border-line bg-white p-4"
               >
                 <div className="flex items-center gap-3">
                   {categoryImages[product.category] && <img src={`/pantry/${categoryImages[product.category]}.webp`} alt="" width="72" height="72" loading="lazy" className="size-16 shrink-0 rounded-xl object-cover sm:size-[4.5rem]" />}

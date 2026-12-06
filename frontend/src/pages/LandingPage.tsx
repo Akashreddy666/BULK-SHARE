@@ -60,21 +60,21 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
 
   return (
     <div ref={pageRef}>
-      <section id="landing" tabIndex={-1} aria-labelledby="hero-title" className="bg-canvas outline-none">
+      <section id="landing" tabIndex={-1} aria-labelledby="hero-title" className="hero-scene bg-canvas outline-none">
         <div className="site-container grid gap-8 py-10 sm:py-14 lg:grid-cols-[.94fr_1.06fr] lg:items-center lg:gap-12 lg:py-[4.25rem]">
           <div className="hero-copy min-w-0">
             <p className="mb-5 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm font-semibold text-brand-800">
               <MapPin aria-hidden="true" className="size-4" /> Neighborhood grocery buying
             </p>
             <h1 id="hero-title" className="text-balance font-display text-[clamp(2.65rem,5.8vw,5rem)] leading-[.99] tracking-[-.045em] text-brand-950">
-              Better grocery prices, <span className="text-brand-600">together.</span>
+              Better grocery prices, <span className="hero-highlight">together.</span>
             </h1>
             <p className="mt-5 max-w-[29rem] text-base leading-relaxed text-slate-700 sm:text-lg">
               Buy sealed pantry staples with your neighbors. Pool quantities, compare wholesale quotes and approve your own grocery total.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <Button size="lg" onClick={start}><ShoppingBag aria-hidden="true" className="size-[18px]" /> {onNavigateToDashboard ? 'Open dashboard' : 'Join a buying group'}</Button>
-              <a href="#how-it-works" className="inline-flex min-h-12 items-center justify-center rounded-xl border border-brand-200 bg-white px-5 font-semibold text-brand-900 transition-colors hover:bg-brand-50">See how it works</a>
+              <a href="#how-it-works" className="ui-button inline-flex min-h-12 items-center justify-center rounded-xl border border-brand-200 bg-white px-5 font-semibold text-brand-900 transition-colors hover:bg-brand-50">See how it works</a>
             </div>
             <div className="mt-8 flex flex-wrap gap-x-5 gap-y-2 border-t border-line pt-5 text-sm font-semibold text-brand-800">
               <span className="inline-flex items-center gap-2"><PackageCheck aria-hidden="true" className="size-4" /> Sealed grocery packs</span>
@@ -87,7 +87,14 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
               <source media="(max-width: 640px)" srcSet="/pantry/hero-small.webp" />
               <img src="/pantry/hero.webp" alt="Rice, lentils, flour and sunflower oil beside an olive canvas market bag" width="1440" height="960" fetchPriority="high" className="aspect-[4/3] w-full object-cover sm:aspect-[6/5]" />
             </picture>
-
+            <div aria-hidden="true" className="hero-float hero-float--top">
+              <span className="hero-float-icon"><UsersRound className="size-5" /></span>
+              <span>Better prices when households pool</span>
+            </div>
+            <div aria-hidden="true" className="hero-float hero-float--bottom">
+              <span className="hero-float-icon"><LockKeyhole className="size-5" /></span>
+              <span>Private shopping lists</span>
+            </div>
           </figure>
         </div>
       </section>
@@ -95,9 +102,10 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
       <section id="how-it-works" tabIndex={-1} aria-labelledby="steps-title" className="border-y border-line bg-white py-12 outline-none sm:py-16">
         <div className="site-container">
           <h2 id="steps-title" data-reveal="up" className="section-title">How BULK SHARE works</h2>
-          <ol className="stagger-grid mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            {steps.map(({ icon: Icon, title, copy }) => (
-              <li key={title} data-reveal="soft" className="interactive-card rounded-panel border border-line bg-canvas p-5">
+          <ol className="step-rail stagger-grid mt-7 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {steps.map(({ icon: Icon, title, copy }, index) => (
+              <li key={title} data-reveal="soft" className="interactive-card premium-panel rounded-panel border border-line bg-canvas p-5">
+                <span aria-hidden="true" className="step-number">{String(index + 1).padStart(2, '0')}</span>
                 <span className="icon-tile bg-white"><Icon aria-hidden="true" className="size-5" /></span>
                 <h3 className="mt-4 text-base font-bold tracking-tight">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-700">{copy}</p>
@@ -113,7 +121,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
             <h2 id="calculator-title" className="section-title">Calculate your household savings</h2>
             <p className="mt-2 max-w-2xl text-slate-700">See how the total packs in your group can change the price of a pantry staple.</p>
           </div>
-          <div data-reveal="soft" className="grid overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-panel md:grid-cols-[1.2fr_1fr]">
+          <div data-reveal="soft" className="premium-panel grid overflow-hidden rounded-[1.75rem] border border-line bg-white shadow-panel md:grid-cols-[1.2fr_1fr]">
             <div className="space-y-6 p-5 sm:p-8">
               <div>
                 <label htmlFor="savings-product" className="mb-2 block text-sm font-bold">Pantry staple</label>
@@ -143,7 +151,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
                 <p className="text-sm text-slate-600">Includes your packs. Sample tiers start at 5, 15 and 30 packs per product.</p>
               </div>
             </div>
-            <div className="flex flex-col justify-between gap-5 bg-brand-900 p-5 text-white sm:p-8">
+            <div className="calculator-glow flex flex-col justify-between gap-5 bg-brand-900 p-5 text-white sm:p-8">
               <div aria-live="polite">
                 <p className="text-sm font-semibold text-brand-200">Estimated savings on this item</p>
                 <p key={savings} className="page-enter mt-1 font-display text-5xl tabular-nums text-limewash sm:text-6xl">
@@ -167,7 +175,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
           <p className="mt-2 text-slate-700">Sample sealed packs and wholesale volume pricing tiers.</p>
           <div className="stagger-grid mt-7 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {pantry.map((item, index) => item.image && (
-              <article key={item.id} data-reveal="soft" className="interactive-card product-card-motion flex min-w-0 flex-col overflow-hidden rounded-panel border border-line bg-white shadow-panel">
+              <article key={item.id} data-reveal="soft" className="interactive-card product-list-card product-card-motion premium-panel flex min-w-0 flex-col overflow-hidden rounded-panel border border-line bg-white shadow-panel">
                 <img src={item.image} alt="" width="480" height="480" loading="lazy" decoding="async" className="aspect-[8/5] w-full bg-brand-50 object-cover" />
                 <div className="flex flex-1 flex-col p-4">
                   <h3 className="text-lg font-bold tracking-tight text-brand-950">{item.name}</h3>
@@ -194,7 +202,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
           </div>
           <div id="rules" className="stagger-grid grid gap-3 sm:grid-cols-2">
             {trust.map(({ icon: Icon, title, copy }) => (
-              <article key={title} data-reveal="soft" className="interactive-card rounded-panel border border-line bg-white p-5 shadow-panel">
+              <article key={title} data-reveal="soft" className="interactive-card premium-panel rounded-panel border border-line bg-white p-5 shadow-panel">
                 <span className="icon-tile"><Icon aria-hidden="true" className="size-5" /></span>
                 <h3 className="mt-3 font-bold text-brand-950">{title}</h3>
                 <p className="mt-1 text-sm leading-relaxed text-slate-700">{copy}</p>
@@ -209,7 +217,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
           <h2 id="faq-title" data-reveal="up" className="section-title">Common questions</h2>
           <div data-reveal="up" className="divide-y divide-line border-y border-line">
             {questions.map(({ question, answer }) => (
-              <details key={question} className="group">
+              <details key={question} className="group accordion-motion">
                 <summary className="flex min-h-14 cursor-pointer items-center justify-between gap-4 rounded-sm py-3 font-bold text-brand-950">
                   {question}
                   <ChevronDown aria-hidden="true" className="size-5 shrink-0 text-brand-700 transition-transform group-open:rotate-180" />
@@ -222,7 +230,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
       </section>
 
       <section aria-labelledby="start-title" className="site-container py-10 sm:py-14">
-        <div data-reveal="soft" className="flex flex-wrap items-center justify-between gap-6 rounded-[1.75rem] bg-limewash p-6 sm:p-9">
+        <div data-reveal="soft" className="brand-cta flex flex-wrap items-center justify-between gap-6 rounded-[1.75rem] bg-limewash p-6 sm:p-9">
           <div>
             <h2 id="start-title" className="section-title">Ready to shop together?</h2>
             <p className="mt-2 text-brand-900">Start with a neighborhood buying group or explore the simulated shopping flow.</p>

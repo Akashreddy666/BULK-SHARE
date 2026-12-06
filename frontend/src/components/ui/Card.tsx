@@ -9,7 +9,7 @@ export const Card: React.FC<React.HTMLAttributes<HTMLDivElement>> = ({
   return (
     <div
       className={cn(
-        'min-w-0 rounded-panel border border-line bg-white shadow-panel',
+        'premium-card min-w-0 rounded-panel border border-line bg-white shadow-panel',
         className
       )}
       {...props}

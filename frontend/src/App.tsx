@@ -91,7 +91,7 @@ const AppContent: React.FC = () => {
         onNavigate={handleNavigate}
       />
 
-      <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+      <main id="main-content" tabIndex={-1} className="motion-stage flex-1 outline-none">
         {currentView === 'dashboard' ? (
           <Suspense fallback={<div className="site-container py-10"><PanelLoading label="Loading your dashboard" /></div>}>{renderDashboard()}</Suspense>
         ) : (

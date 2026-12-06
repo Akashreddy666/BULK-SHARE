@@ -238,7 +238,7 @@ export function SupplierDashboard() {
           </div>
 
           {procurementOrders.length === 0 && <Card className="p-5 text-sm text-slate-600">Issued purchase orders will appear here.</Card>}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="list-stagger grid grid-cols-1 md:grid-cols-2 gap-4">
             {procurementOrders.map((po) => (
               <Card key={po.id} className="p-5 border border-stone-200 space-y-3 bg-white">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -322,9 +322,9 @@ export function SupplierDashboard() {
 
         {quotingGroups.length === 0 && <Card className="p-5 text-sm text-slate-600">No buying groups are currently accepting requests.</Card>}
         {profile && !profile.is_verified && <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">Verification is required before you can submit quotations.</p>}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="list-stagger grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {quotingGroups.map((grp) => (
-            <Card key={grp.id} className="p-5 border border-stone-200 hover:shadow-md transition-shadow">
+            <Card key={grp.id} className="interactive-card p-5 border border-stone-200 hover:shadow-md transition-shadow">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h4 className="font-bold text-stone-900 text-base">{grp.name}</h4>
