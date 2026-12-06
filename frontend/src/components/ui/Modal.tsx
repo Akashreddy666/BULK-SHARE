@@ -59,7 +59,7 @@ export function Modal({ isOpen, onClose, title, description, children, className
       onClick={(event) => {
         if (event.target === event.currentTarget) onClose()
       }}
-      className={cn('dialog-enter m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-panel border border-line bg-white p-0 text-ink shadow-overlay sm:max-h-[calc(100dvh-3rem)]', widths[size], className)}
+      className={cn('dialog-enter modal-motion m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto overscroll-contain rounded-panel border border-line bg-white p-0 text-ink shadow-overlay sm:max-h-[calc(100dvh-3rem)]', widths[size], className)}
     >
       <div>
         <header className="sticky top-0 z-10 flex items-start justify-between gap-3 border-b border-line bg-white px-4 py-3 sm:px-6 sm:py-4">
@@ -71,7 +71,7 @@ export function Modal({ isOpen, onClose, title, description, children, className
             type="button"
             onClick={onClose}
             aria-label="Close dialog"
-            className="grid size-11 shrink-0 place-items-center rounded-xl text-slate-600 transition-colors hover:bg-canvas hover:text-ink"
+            className="ui-button grid size-11 shrink-0 place-items-center rounded-xl text-slate-600 transition-colors hover:bg-canvas hover:text-ink"
           >
             <X aria-hidden="true" className="size-5" />
           </button>
