@@ -68,7 +68,7 @@ export const PickupPassCard: React.FC<PickupPassCardProps> = ({
   }
 
   return (
-    <article aria-label={invoice?.group_name ? `Order for ${invoice.group_name}` : 'Household order'} className="space-y-5 rounded-panel border border-line bg-white p-4 shadow-panel sm:p-6">
+    <article aria-label={invoice?.group_name ? `Order for ${invoice.group_name}` : 'Household order'} className="premium-card space-y-5 rounded-panel border border-line bg-white p-4 shadow-panel sm:p-6">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
@@ -122,7 +122,7 @@ export const PickupPassCard: React.FC<PickupPassCardProps> = ({
 
       {/* Main Pass Box */}
       {isPickup ? (
-        <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-emerald-950 p-6 text-white shadow-lg shadow-brand-950/10">
+        <div className="brand-cta relative overflow-hidden rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-emerald-950 p-6 text-white shadow-lg shadow-brand-950/10">
           {/* Subtle bg circle */}
           <div className="absolute -right-12 -bottom-12 w-48 h-48 rounded-full bg-white/5 pointer-events-none" />
 
