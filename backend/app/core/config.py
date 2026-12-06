@@ -45,18 +45,18 @@ class Settings(BaseSettings):
     DEMO_JWT_SECRET: str = "bulk-share-demo-secret-key-2026-milestone1"
 
     @model_validator(mode="after")
-    def prevent_insecure_production_demo_secret(self):
-        # Demo sign-in is intentionally supported on the public SAMPLE-DATA demo,
-        # but its signing key must never use the repository's known default.
-        if (
-            self.ENVIRONMENT.lower() == "production"
-            and self.DEMO_MODE
-            and self.DEMO_JWT_SECRET == "bulk-share-demo-secret-key-2026-milestone1"
+    def enforce_demo_environment_isolation(self):
+        environment = self.ENVIRONMENT.lower()
+        if environment == "production":
+            if self.DEMO_MODE:
+                raise ValueError("DEMO_MODE must be false for real production. Use ENVIRONMENT=demo with an isolated sample database.")
+            if self.DEBUG:
+                raise ValueError("DEBUG must be false in production.")
+        if environment == "demo" and self.DEMO_MODE and (
+            self.DEMO_JWT_SECRET == "bulk-share-demo-secret-key-2026-milestone1"
+            or len(self.DEMO_JWT_SECRET) < 32
         ):
-            raise ValueError(
-                "Production demo mode requires a unique DEMO_JWT_SECRET. "
-                "Configure a securely generated secret in the hosting environment."
-            )
+            raise ValueError("Public demo must configure a unique strong DEMO_JWT_SECRET (at least 32 characters).")
         return self
 
     model_config = SettingsConfigDict(
