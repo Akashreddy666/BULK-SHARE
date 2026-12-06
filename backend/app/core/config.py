@@ -1,7 +1,7 @@
 import json
 from typing import List, Union
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -43,6 +43,21 @@ class Settings(BaseSettings):
     # In Demo Mode, evaluator tokens and mock users are supported
     DEMO_MODE: bool = True
     DEMO_JWT_SECRET: str = "bulk-share-demo-secret-key-2026-milestone1"
+
+    @model_validator(mode="after")
+    def prevent_insecure_production_demo_secret(self):
+        # Demo sign-in is intentionally supported on the public SAMPLE-DATA demo,
+        # but its signing key must never use the repository's known default.
+        if (
+            self.ENVIRONMENT.lower() == "production"
+            and self.DEMO_MODE
+            and self.DEMO_JWT_SECRET == "bulk-share-demo-secret-key-2026-milestone1"
+        ):
+            raise ValueError(
+                "Production demo mode requires a unique DEMO_JWT_SECRET. "
+                "Configure a securely generated secret in the hosting environment."
+            )
+        return self
 
     model_config = SettingsConfigDict(
         env_file=".env",
