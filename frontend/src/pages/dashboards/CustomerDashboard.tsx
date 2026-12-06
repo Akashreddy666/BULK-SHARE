@@ -283,7 +283,7 @@ export function CustomerDashboard({ onOpenOrganizer }: { onOpenOrganizer: () => 
             </CardContent>
           </Card>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="list-stagger grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredGroups.map((g) => (
               <GroupCard
                 key={g.id}
