@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useScrollReveal } from '@/hooks/useScrollReveal'
+import { demoModeEnabled } from '@/lib/demoMode'
 import {
   BadgeCheck, ChevronDown, ClipboardList, FlaskConical, HandCoins, LockKeyhole, MapPin,
   Minus, PackageCheck, Plus, Scale, ShoppingBag, Truck, UsersRound,
@@ -228,7 +229,7 @@ export function LandingPage({ onOpenAuth, onOpenDemoSwitcher, onNavigateToDashbo
           </div>
           <div className="flex flex-wrap gap-2">
             <Button onClick={start}>{onNavigateToDashboard ? 'Open dashboard' : 'Get started'}</Button>
-            <Button variant="outline" onClick={onOpenDemoSwitcher}><FlaskConical aria-hidden="true" className="size-4" /> Try demo personas</Button>
+            {demoModeEnabled && <Button variant="outline" onClick={onOpenDemoSwitcher}><FlaskConical aria-hidden="true" className="size-4" /> Try demo personas</Button>}
           </div>
         </div>
       </section>
