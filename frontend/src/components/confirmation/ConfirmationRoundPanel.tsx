@@ -77,7 +77,7 @@ export const ConfirmationRoundPanel: React.FC<ConfirmationRoundPanelProps> = ({
   return (
     <div className="space-y-6">
       {/* Header Stat Callout */}
-      <div className="bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
+      <div className="premium-card bg-white rounded-2xl border border-stone-200 p-6 shadow-sm space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-stone-100">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -144,7 +144,7 @@ export const ConfirmationRoundPanel: React.FC<ConfirmationRoundPanelProps> = ({
           </div>
         </div>
 
-        <div className="grid gap-2 pt-2 text-center sm:grid-cols-3">
+        <div className="list-stagger grid gap-2 pt-2 text-center sm:grid-cols-3">
           <div className="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
             <span className="text-[11px] font-semibold text-emerald-800 uppercase">Confirmed (Accepted)</span>
             <span className="text-xl font-bold text-emerald-900 block mt-0.5">{round.confirmed_count}</span>
