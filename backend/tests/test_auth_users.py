@@ -98,9 +98,12 @@ def test_supabase_sign_in_provisions_supported_account_role(
 ):
     signing_key = "test-supabase-signing-key-for-unit-coverage"
     monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", signing_key)
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://tests-project.supabase.co")
     token = jwt.encode(
         {
             "sub": "test-supabase-user",
+            "iss": "https://tests-project.supabase.co/auth/v1",
+            "aud": "authenticated",
             "email": "new-account@example.com",
             "role": "authenticated",
             "exp": datetime.now(timezone.utc) + timedelta(minutes=5),
@@ -201,3 +204,24 @@ def test_admin_supplier_review_is_audited(
     assert response.json()["is_verified"] is True
     audit_event = db_session.scalar(select(AuditLog).where(AuditLog.action == "SUPPLIER_VERIFICATION_REVIEWED"))
     assert json.loads(audit_event.details)["reason"] == payload["reason"]
+
+
+@pytest.mark.parametrize(("issuer", "audience", "expired"), [
+    ("https://attacker-project.supabase.co/auth/v1", "authenticated", False),
+    ("https://tests-project.supabase.co/auth/v1", "anonymous", False),
+    ("https://tests-project.supabase.co/auth/v1", "authenticated", True),
+])
+def test_supabase_tokens_reject_wrong_issuer_audience_or_expiry(
+    client: TestClient, monkeypatch, issuer, audience, expired,
+):
+    monkeypatch.setattr(settings, "SUPABASE_URL", "https://tests-project.supabase.co")
+    monkeypatch.setattr(settings, "SUPABASE_JWT_SECRET", "unit-test-supabase-secret-with-32-plus-characters")
+    token = jwt.encode({
+        "sub": "test-customer-uid",
+        "email": "priya.customer@bulkshare.com",
+        "iss": issuer,
+        "aud": audience,
+        "exp": datetime.now(timezone.utc) + timedelta(minutes=-1 if expired else 10),
+    }, settings.SUPABASE_JWT_SECRET, algorithm="HS256")
+    response = client.get("/api/v1/users/me", headers={"Authorization": f"Bearer {token}"})
+    assert response.status_code == 401
