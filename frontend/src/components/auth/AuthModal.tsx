@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button'
 import { Input } from '@/components/ui/Input'
 import { useAuth } from '@/context/AuthContext'
 import { isSupabaseConfigured } from '@/services/supabase'
+import { demoModeEnabled } from '@/lib/demoMode'
 import { UserRole } from '@/types'
 import { Sparkles } from 'lucide-react'
 
@@ -73,6 +74,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (err: unknown) {
       setErrorMessage(err instanceof Error ? err.message : 'Google sign-in failed')
     }
+  }
+
+  if (!isSupabaseConfigured && !demoModeEnabled) {
+    return <Modal isOpen={isOpen} onClose={onClose} title="Sign in unavailable" description="Account login is not yet configured. Contact the site administrator to enable Supabase Auth."><Button variant="outline" onClick={onClose}>Close</Button></Modal>
   }
 
   if (!isSupabaseConfigured) {
@@ -249,7 +254,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </Button>
 
         {/* Evaluator Quick Persona Switcher shortcut */}
-        <div className="pt-2 border-t border-slate-100 text-center">
+        {demoModeEnabled && <div className="pt-2 border-t border-slate-100 text-center">
           <button
             type="button"
             onClick={openDemoRoles}
@@ -258,7 +263,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <Sparkles className="w-3.5 h-3.5 text-amber-500" />
             Evaluating this project? Try One-Click Demo Personas
           </button>
-        </div>
+        </div>}
       </div>
     </Modal>
   )

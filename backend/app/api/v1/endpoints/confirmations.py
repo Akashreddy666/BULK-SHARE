@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.group_access import require_group_member
 from app.models.user import User, UserRole
 from app.models.group import BuyingGroup
 from app.models.grocery_list import GroceryListItem
@@ -141,6 +142,7 @@ def get_active_confirmation_round(
     db: Session = Depends(get_db),
 ):
     """Get latest confirmation round for a buying group."""
+    require_group_member(db, group_id, current_user)
     round_record = (
         db.execute(
             select(ConfirmationRound)
@@ -246,6 +248,7 @@ def get_group_order(
     db: Session = Depends(get_db),
 ):
     """Get locked purchase order for a group."""
+    require_group_member(db, group_id, current_user)
     order = db.execute(
         select(GroupOrder)
         .where(GroupOrder.group_id == group_id)

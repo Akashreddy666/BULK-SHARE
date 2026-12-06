@@ -5,8 +5,10 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.group_access import require_group_member
 from app.models.user import User, UserRole
-from app.models.group import BuyingGroup, GroupMember
+from app.models.group import BuyingGroup, GroupMember, GroupVisibility
+from app.models.wholesale import SupplierProfile
 from app.models.quotation import DemandSnapshot
 from app.schemas.quotation import (
     DemandSummaryResponse,
@@ -85,6 +87,20 @@ def list_demand_snapshots(
     db: Session = Depends(get_db),
 ):
     """List historical and active demand snapshots for a buying group."""
+    if current_user.role == UserRole.SUPPLIER.value:
+        group = db.get(BuyingGroup, group_id)
+        supplier = db.execute(
+            select(SupplierProfile).where(
+                SupplierProfile.user_id == current_user.id,
+                SupplierProfile.is_verified.is_(True),
+            )
+        ).scalar_one_or_none()
+        if group is None:
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Buying group not found")
+        if group.visibility != GroupVisibility.PUBLIC.value or supplier is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Supplier cannot access this RFQ")
+    else:
+        require_group_member(db, group_id, current_user)
     snapshots = (
         db.execute(
             select(DemandSnapshot)

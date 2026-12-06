@@ -40,6 +40,14 @@ class GroupMemberRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class PublicOrganizerRead(BaseModel):
+    """Minimal organizer identity shown to other households in group discovery."""
+    id: str
+    full_name: str
+
+    model_config = ConfigDict(from_attributes=True)
+
+
 class GroupRead(BaseModel):
     id: str
     name: str
@@ -56,7 +64,7 @@ class GroupRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     neighborhood: Optional[NeighborhoodRead] = None
-    organizer: Optional[UserRead] = None
+    organizer: Optional[PublicOrganizerRead] = None
     members_count: int = 0
     is_member: bool = False
     is_organizer: bool = False

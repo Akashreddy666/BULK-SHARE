@@ -10,8 +10,9 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: 3.13.0
+      # Public preview environment: NEVER connect this service to real customer records.
       - key: ENVIRONMENT
-        value: production
+        value: demo
       - key: DEBUG
         value: "false"
       - key: DEMO_MODE

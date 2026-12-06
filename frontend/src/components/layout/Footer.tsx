@@ -1,5 +1,6 @@
 import { Brand } from './Brand'
 import { publicNavigation } from './publicNavigation'
+import { demoModeEnabled } from '@/lib/demoMode'
 
 export function Footer({ onNavigate }: { onNavigate: (target: string) => void }) {
   return (
@@ -19,8 +20,8 @@ export function Footer({ onNavigate }: { onNavigate: (target: string) => void })
             </ul>
           </nav>
           <div>
-            <h2 className="mb-3 font-bold text-white">Public demonstration</h2>
-            <p className="max-w-xs text-sm leading-relaxed text-brand-200">Catalog prices, supplier quotations, payments and fulfillment are simulated for evaluation.</p>
+            <h2 className="mb-3 font-bold text-white">{demoModeEnabled ? 'Public demonstration' : 'Community grocery buying'}</h2>
+            <p className="max-w-xs text-sm leading-relaxed text-brand-200">{demoModeEnabled ? 'Catalog prices, supplier quotations, payments and fulfillment are simulated for evaluation.' : 'Browse neighborhood grocery pools and manage household orders securely.'}</p>
           </div>
         </div>
         <div className="border-t border-brand-700 py-5 text-sm text-brand-200">© {new Date().getFullYear()} BULK SHARE</div>

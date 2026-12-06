@@ -5,7 +5,9 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import User
+from app.core.group_access import require_order_member
+from app.models.user import User, UserRole
+from app.models.wholesale import SupplierProfile
 from app.models.procurement import ProcurementOrder
 from app.schemas.procurement import (
     ProcurementCreateRequest,
@@ -55,6 +57,12 @@ def get_order_procurement(
     po = db.execute(
         select(ProcurementOrder).where(ProcurementOrder.group_order_id == group_order_id)
     ).scalar_one_or_none()
+    if po is not None and current_user.role == UserRole.SUPPLIER.value:
+        supplier = db.get(SupplierProfile, po.supplier_id)
+        if supplier is None or supplier.user_id != current_user.id:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your supplier purchase order")
+    else:
+        require_order_member(db, group_order_id, current_user)
     return po
 
 

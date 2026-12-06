@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/Button'
 import { NotificationBell } from '@/components/notifications/NotificationBell'
 import { Brand } from './Brand'
 import { publicNavigation } from './publicNavigation'
+import { demoModeEnabled } from '@/lib/demoMode'
 
 interface NavbarProps {
   onOpenAuth: (mode: 'login' | 'register') => void
@@ -53,9 +54,9 @@ export function Navbar({ onOpenAuth, onOpenDemoSwitcher, currentView, onNavigate
         </nav>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={onOpenDemoSwitcher}>
+          {demoModeEnabled && <Button variant="ghost" size="sm" className="hidden sm:inline-flex" onClick={onOpenDemoSwitcher}>
             <FlaskConical aria-hidden="true" className="size-4" /> Demo roles
-          </Button>
+          </Button>}
           {user ? (
             <>
               <NotificationBell key={user.id} />
@@ -94,7 +95,7 @@ export function Navbar({ onOpenAuth, onOpenDemoSwitcher, currentView, onNavigate
             </button>
           ))}
           <div className="flex flex-wrap gap-2 border-t border-line pt-3">
-            <Button variant="outline" size="sm" onClick={() => { mobileMenuToggle.current?.focus(); setMobileMenuOpen(false); onOpenDemoSwitcher() }}>Try demo roles</Button>
+            {demoModeEnabled && <Button variant="outline" size="sm" onClick={() => { mobileMenuToggle.current?.focus(); setMobileMenuOpen(false); onOpenDemoSwitcher() }}>Try demo roles</Button>}
             {user ? (
               <>
                 <Button size="sm" onClick={() => navigate('dashboard')}>{dashboardLabel}</Button>

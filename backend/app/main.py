@@ -24,12 +24,13 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         logger.info("Initializing database models...")
         init_db()
 
-        # Seed demo data if database is empty or in demo mode
-        try:
-            with SessionLocal() as session:
-                seed_data(session)
-        except Exception as e:
-            logger.warning(f"Database seed step skipped or encountered note: {e}")
+        # Never add fictional demo accounts or sample data to a real production DB.
+        if settings.ENVIRONMENT in {"development", "demo"} and settings.DEMO_MODE:
+            try:
+                with SessionLocal() as session:
+                    seed_data(session)
+            except Exception as e:
+                logger.warning("Demo database seed skipped: %s", e)
 
         logger.info(f"{settings.PROJECT_NAME} Backend Started Successfully on {settings.ENVIRONMENT} mode.")
     yield

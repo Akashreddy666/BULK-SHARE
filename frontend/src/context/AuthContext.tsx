@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react'
 import { User, UserRole } from '@/types'
 import { api, getStoredToken, setStoredToken } from '@/services/api'
 import { supabase } from '@/services/supabase'
+import { demoModeEnabled } from '@/lib/demoMode'
 
 interface AuthContextType {
   user: User | null
@@ -30,7 +31,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [token, setToken] = useState<string | null>(getStoredToken())
   const [isLoading, setIsLoading] = useState<boolean>(true)
   const [error, setError] = useState<string | null>(null)
-  const demoMode = import.meta.env.VITE_DEMO_MODE === 'true'
+  const demoMode = demoModeEnabled
 
   const refreshProfile = async () => {
     try {
@@ -67,6 +68,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     void initAuth()
+  }, [])
+
+  useEffect(() => {
+    // Supabase refreshes access tokens automatically; keep API requests in sync.
+    // Demo tokens are isolated in sessionStorage and must not be overwritten.
+    const listener = supabase?.auth.onAuthStateChange?.((event, session) => {
+      if (event === 'TOKEN_REFRESHED' && session && !sessionStorage.getItem('bulkshare_demo_session')) {
+        setStoredToken(session.access_token, false)
+        setToken(session.access_token)
+      }
+    })
+    return () => { listener?.data.subscription.unsubscribe() }
   }, [])
 
   const loginWithPassword = async (email: string, password: string) => {
@@ -114,11 +127,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }
 
   const demoLogin = async (role: UserRole, email?: string) => {
+    if (!demoModeEnabled) throw new Error('Demo sign-in is not enabled on this website.')
     setIsLoading(true)
     setError(null)
     try {
       const res = await api.demoLogin(role, email)
-      setStoredToken(res.access_token)
+      setStoredToken(res.access_token, true)
       setToken(res.access_token)
       setUser(res.user)
     } catch (err: unknown) {
