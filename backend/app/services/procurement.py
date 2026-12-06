@@ -1,5 +1,5 @@
 import json
-import random
+import secrets
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import List, Optional
@@ -19,9 +19,9 @@ from app.models.notification import NotificationType
 
 
 def generate_pickup_code() -> str:
-    """Generate a clean 6-digit alphanumeric pickup code, e.g. BS-4829."""
-    digits = random.randint(1000, 9999)
-    return f"BS-{digits}"
+    """Generate a cryptographically unpredictable pickup verification code."""
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    return "BS-" + "".join(secrets.choice(alphabet) for _ in range(8))
 
 
 def place_procurement_order(
