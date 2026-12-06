@@ -17,3 +17,9 @@ def test_root_endpoint(client: TestClient):
     data = response.json()
     assert data["project"] == "BULK SHARE"
     assert "Welcome to BULK SHARE API" in data["message"]
+
+
+def test_database_readiness(client):
+    response = client.get("/api/v1/ready")
+    assert response.status_code == 200
+    assert response.json() == {"status": "ready"}
