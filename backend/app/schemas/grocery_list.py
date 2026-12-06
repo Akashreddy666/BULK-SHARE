@@ -1,6 +1,6 @@
 from datetime import datetime
 from typing import Optional, List
-from pydantic import BaseModel, Field, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict, computed_field
 
 from app.models.grocery_list import BrandPreference
 from app.schemas.catalog import ProductVariantRead
@@ -28,11 +28,12 @@ class GroceryListItemRead(BaseModel):
     updated_at: datetime
     variant: Optional[ProductVariantRead] = None
 
+    @computed_field
     @property
-    def estimated_retail_total(self) -> float:
-        if self.variant and self.variant.reference_retail_price:
-            return round(self.variant.reference_retail_price * self.pack_quantity, 2)
-        return 0.0
+    def estimated_item_retail_total(self) -> float:
+        if self.variant is None:
+            return 0.0
+        return round(self.variant.reference_retail_price * self.pack_quantity, 2)
 
     model_config = ConfigDict(from_attributes=True)
 
