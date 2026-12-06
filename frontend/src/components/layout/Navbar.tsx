@@ -32,7 +32,7 @@ export function Navbar({ onOpenAuth, onOpenDemoSwitcher, currentView, onNavigate
 
   return (
     <header
-      className="sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md"
+      className="nav-shell sticky top-0 z-30 border-b border-line bg-white/95 backdrop-blur-md"
       onKeyDown={(event) => {
         if (event.key === 'Escape' && mobileMenuOpen) {
           setMobileMenuOpen(false)
@@ -47,7 +47,7 @@ export function Navbar({ onOpenAuth, onOpenDemoSwitcher, currentView, onNavigate
 
         <nav aria-label="Main navigation" className="hidden items-center gap-1 lg:flex">
           {publicNavigation.map(({ id, label }) => (
-            <button key={id} type="button" onClick={() => navigate(id)} className="rounded-lg px-2.5 py-3 text-sm font-semibold text-slate-700 hover:bg-canvas hover:text-brand-800 xl:px-3">
+            <button key={id} type="button" onClick={() => navigate(id)} className="nav-motion-link rounded-lg px-2.5 py-3 text-sm font-semibold text-slate-700 hover:bg-canvas hover:text-brand-800 xl:px-3">
               {label}
             </button>
           ))}
@@ -87,7 +87,7 @@ export function Navbar({ onOpenAuth, onOpenDemoSwitcher, currentView, onNavigate
         </div>
       </div>
 
-      <nav id="mobile-navigation" hidden={!mobileMenuOpen} aria-label="Mobile navigation" className="border-t border-line bg-white shadow-panel lg:hidden">
+      <nav id="mobile-navigation" hidden={!mobileMenuOpen} aria-label="Mobile navigation" className="menu-motion border-t border-line bg-white shadow-panel lg:hidden">
         <div className="site-container space-y-1 py-3">
           {publicNavigation.map(({ id, label }) => (
             <button key={id} type="button" onClick={() => navigate(id)} className="block min-h-11 w-full rounded-xl px-3 text-left text-sm font-semibold text-ink hover:bg-canvas">
