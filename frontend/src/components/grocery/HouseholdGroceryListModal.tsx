@@ -164,7 +164,7 @@ export const HouseholdGroceryListModal: React.FC<HouseholdGroceryListModalProps>
             </Button>
           </div>
         ) : (
-          <div className="space-y-3 max-h-[50vh] overflow-y-auto pr-1">
+          <div className="list-stagger space-y-3 max-h-[50vh] overflow-y-auto pr-1">
             {items.map((item) => {
               const variant = item.variant
               const isBusy = updatingItemId === item.id
@@ -173,7 +173,7 @@ export const HouseholdGroceryListModal: React.FC<HouseholdGroceryListModalProps>
               return (
                 <div
                   key={item.id}
-                  className={`p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                  className={`premium-card p-3.5 rounded-xl border transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
                     isBusy ? 'opacity-50 pointer-events-none' : 'bg-white border-slate-200'
                   }`}
                 >
