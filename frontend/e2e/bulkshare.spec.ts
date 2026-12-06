@@ -17,6 +17,26 @@ async function fitsViewport(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width)
 }
 
+test('premium motion stays accessible with reduced-motion preference', async ({ page }) => {
+  await page.goto('/')
+  const topBadge = page.locator('.hero-float--top')
+  await expect(topBadge).toBeVisible()
+  await expect(page.locator('.hero-highlight')).toHaveText('together.')
+
+  const animated = await topBadge.evaluate((element) => getComputedStyle(element).animationName)
+  expect(animated).toContain('float-card-top')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect.poll(() => topBadge.evaluate((element) => getComputedStyle(element).animationName)).toBe('none')
+  await expect(topBadge).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click()
+  await expect(page.getByRole('dialog', { name: 'Sign in to BULK SHARE' })).toBeVisible()
+  const modalAnimation = await page.getByRole('dialog').evaluate((element) => getComputedStyle(element).animationName)
+  expect(modalAnimation).toBe('none')
+  await fitsViewport(page)
+})
+
 test('public navigation, FAQ and wholesale calculator', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Better grocery prices, together.')
