@@ -80,7 +80,7 @@ export interface BuyingGroup {
   created_at: string
   updated_at: string
   neighborhood?: Neighborhood | null
-  organizer?: User | null
+  organizer?: Pick<User, 'id' | 'full_name'> | null
   members_count: number
   is_member: boolean
   is_organizer: boolean
