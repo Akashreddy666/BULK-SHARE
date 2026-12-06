@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.services.audit import log_audit_event
 from app.models.user import User, UserRole
 from app.models.group import BuyingGroup, GroupMember
 from app.models.quotation import DemandSnapshot
@@ -75,6 +76,11 @@ def trigger_demand_snapshot(
         )
 
     snapshot = create_demand_snapshot(group_id, db)
+    log_audit_event(
+        "BUYING_GROUP", group_id, "DEMAND_PUBLISHED", db,
+        actor_user_id=current_user.id, actor_role=current_user.role,
+        details={"snapshot_version": snapshot.snapshot_version},
+    )
     return snapshot
 
 
