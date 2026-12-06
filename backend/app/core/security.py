@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
-from typing import List, Optional
+from functools import lru_cache
+from typing import Optional
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
@@ -29,36 +30,66 @@ def create_demo_token(
         "email": email,
         "role": role,
         "iss": "bulk-share-demo",
+        "aud": "bulk-share-demo",
         "exp": expire,
     }
     return jwt.encode(payload, settings.DEMO_JWT_SECRET, algorithm="HS256")
 
 
+@lru_cache(maxsize=8)
+def _supabase_jwks_client(url: str) -> jwt.PyJWKClient:
+    # The URL is derived from trusted server configuration, never the JWT header.
+    jwks_url = f"{url.rstrip('/')}/auth/v1/.well-known/jwks.json"
+    return jwt.PyJWKClient(jwks_url, cache_jwk_set=True, lifespan=300, timeout=5)
+
+
 def decode_token_payload(token: str) -> dict:
-    """
-    Decode and validate a JWT token.
-    Supports Supabase JWT when configured and demo signed tokens in development/demo mode.
-    """
-    # 1. Try Supabase JWT Secret if configured
-    if settings.SUPABASE_JWT_SECRET:
+    """Verify signature, issuer, audience, expiration and subject for every token."""
+    try:
+        header = jwt.get_unverified_header(token)
+        algorithm = header.get("alg")
+    except jwt.PyJWTError:
+        algorithm = None
+
+    required = {"require": ["sub", "exp", "aud", "iss"]}
+    supabase_url = settings.SUPABASE_URL.strip().rstrip("/")
+    if supabase_url and algorithm in {"HS256", "RS256", "ES256"}:
+        issuer = f"{supabase_url}/auth/v1"
         try:
-            return jwt.decode(
-                token,
-                settings.SUPABASE_JWT_SECRET,
-                algorithms=["HS256"],
-                options={"verify_aud": False},
-            )
-        except jwt.PyJWTError:
+            if algorithm == "HS256" and settings.SUPABASE_JWT_SECRET:
+                return jwt.decode(
+                    token,
+                    settings.SUPABASE_JWT_SECRET,
+                    algorithms=["HS256"],
+                    audience="authenticated",
+                    issuer=issuer,
+                    options=required,
+                )
+            if algorithm in {"RS256", "ES256"}:
+                # Fail closed if a key ID is absent or not present in our project's JWKS.
+                if not header.get("kid"):
+                    raise jwt.InvalidTokenError("Missing signing key identifier")
+                key = _supabase_jwks_client(supabase_url).get_signing_key_from_jwt(token).key
+                return jwt.decode(
+                    token,
+                    key,
+                    algorithms=[algorithm],
+                    audience="authenticated",
+                    issuer=issuer,
+                    options=required,
+                )
+        except (jwt.PyJWTError, OSError, ValueError):
             pass
 
-    # 2. Try Demo JWT Secret (for offline/demo evaluation)
-    if settings.DEMO_MODE:
+    if settings.DEMO_MODE and algorithm == "HS256":
         try:
             return jwt.decode(
                 token,
                 settings.DEMO_JWT_SECRET,
                 algorithms=["HS256"],
                 issuer="bulk-share-demo",
+                audience="bulk-share-demo",
+                options=required,
             )
         except jwt.PyJWTError:
             pass
