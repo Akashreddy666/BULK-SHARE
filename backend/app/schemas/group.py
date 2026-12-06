@@ -64,6 +64,12 @@ class GroupRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
 
+class GroupTimelineEvent(BaseModel):
+    action: str
+    label: str
+    created_at: datetime
+
+
 class GroupInvitationCreate(BaseModel):
     expires_in_days: int = Field(default=7, ge=1, le=30)
     max_uses: int = Field(default=10, ge=1, le=100)
