@@ -117,3 +117,38 @@ def admin_auth_headers() -> dict:
         supabase_uid="test-admin-uid",
     )
     return {"Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture(scope="module")
+def module_db_session() -> Generator[Session, None, None]:
+    """Isolated database for legacy module-scoped end-to-end API test suites.
+
+    Older Milestone 3-5 tests previously opened the application SessionLocal,
+    which depended on a developer's seeded local bulkshare.db and failed on
+    a clean CI checkout. Use an independent in-memory DB instead.
+    """
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    Base.metadata.create_all(bind=engine)
+    factory = sessionmaker(
+        autocommit=False,
+        autoflush=False,
+        bind=engine,
+        expire_on_commit=False,
+    )
+    session = factory()
+
+    def override_get_db():
+        yield session
+
+    app.dependency_overrides[get_db] = override_get_db
+    try:
+        yield session
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        session.close()
+        Base.metadata.drop_all(bind=engine)
+        engine.dispose()
