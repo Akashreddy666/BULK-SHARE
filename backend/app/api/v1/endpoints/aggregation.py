@@ -16,6 +16,7 @@ from app.schemas.quotation import (
     HouseholdSavingsResponse,
 )
 from app.services.aggregation import calculate_group_demand, create_demand_snapshot
+from app.services.audit import log_audit_event
 from app.services.savings import calculate_household_savings
 
 router = APIRouter(tags=["Demand Aggregation & Savings"])
@@ -77,6 +78,11 @@ def trigger_demand_snapshot(
         )
 
     snapshot = create_demand_snapshot(group_id, db)
+    log_audit_event(
+        "BUYING_GROUP", group_id, "DEMAND_PUBLISHED", db,
+        actor_user_id=current_user.id, actor_role=current_user.role,
+        details={"snapshot_version": snapshot.snapshot_version},
+    )
     return snapshot
 
 

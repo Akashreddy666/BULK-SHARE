@@ -17,6 +17,8 @@ from app.models.group import (
     GroupInvitation,
 )
 from app.models.grocery_list import GroceryListItem
+from app.models.audit import AuditLog
+from app.services.audit import log_audit_event
 from app.schemas.group import (
     GroupCreate,
     GroupUpdate,
@@ -24,6 +26,7 @@ from app.schemas.group import (
     GroupInvitationCreate,
     GroupInvitationRead,
     InvitationRedeemRequest,
+    GroupTimelineEvent,
 )
 
 router = APIRouter(prefix="/groups", tags=["Buying Groups"])
@@ -119,6 +122,7 @@ def create_buying_group(
     )
     db.add(organizer_membership)
     db.commit()
+    log_audit_event("BUYING_GROUP", group.id, "GROUP_CREATED", db, actor_user_id=current_user.id, actor_role="ORGANIZER")
 
     # Re-fetch with relationships loaded
     stmt = (
@@ -136,56 +140,51 @@ def create_buying_group(
 
 @router.get("", response_model=List[GroupRead])
 def list_buying_groups(
-    neighborhood_id: Optional[str] = Query(None, description="Filter by neighborhood"),
-    status: Optional[GroupStatus] = Query(None, description="Filter by status (e.g. OPEN)"),
+    neighborhood_id: Optional[str] = Query(None, description="Filter nearby public groups by neighborhood"),
+    status: Optional[GroupStatus] = Query(None, description="Optional group status"),
+    my_groups_only: bool = Query(False, description="Only groups created or joined by the current user"),
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> List[GroupRead]:
     """
-    Discover neighborhood buying groups.
-    Public groups in the neighborhood or any group where the user is a member are returned.
+    Include the current user's own and joined groups across all neighborhoods.
+
+    Nearby public discovery remains neighborhood-scoped. A change in the user's
+    profile neighborhood must never hide their existing commitments and orders.
     """
-    query = (
-        select(BuyingGroup)
-        .options(
-            joinedload(BuyingGroup.neighborhood),
-            joinedload(BuyingGroup.organizer),
-            joinedload(BuyingGroup.members),
-        )
+    query = select(BuyingGroup).options(
+        joinedload(BuyingGroup.neighborhood),
+        joinedload(BuyingGroup.organizer),
+        joinedload(BuyingGroup.members),
     )
 
-    filters = []
+    member_ids = (
+        select(GroupMember.group_id)
+        .where(GroupMember.user_id == current_user.id)
+        .scalar_subquery()
+    )
+    mine = or_(
+        BuyingGroup.organizer_id == current_user.id,
+        BuyingGroup.id.in_(member_ids),
+    )
 
-    # Visibility rule: Public groups OR groups where user is member/organizer OR admin
-    if current_user.role != UserRole.ADMIN.value:
-        member_subquery = (
-            select(GroupMember.group_id)
-            .where(GroupMember.user_id == current_user.id)
-            .scalar_subquery()
-        )
-        visibility_filter = or_(
-            BuyingGroup.visibility == GroupVisibility.PUBLIC.value,
-            BuyingGroup.organizer_id == current_user.id,
-            BuyingGroup.id.in_(member_subquery),
-        )
-        filters.append(visibility_filter)
+    if my_groups_only:
+        # Explicitly ignore the neighborhood filter for private/owned groups.
+        query = query.where(mine)
+    elif current_user.role != UserRole.ADMIN.value:
+        nearby = BuyingGroup.visibility == GroupVisibility.PUBLIC.value
+        public_neighborhood = neighborhood_id or current_user.neighborhood_id
+        if public_neighborhood:
+            nearby = and_(nearby, BuyingGroup.neighborhood_id == public_neighborhood)
+        query = query.where(or_(mine, nearby))
+    elif neighborhood_id:
+        query = query.where(BuyingGroup.neighborhood_id == neighborhood_id)
 
-    if neighborhood_id:
-        filters.append(BuyingGroup.neighborhood_id == neighborhood_id)
-    elif current_user.neighborhood_id and current_user.role != UserRole.ADMIN.value:
-        # Default to user's neighborhood if set
-        filters.append(BuyingGroup.neighborhood_id == current_user.neighborhood_id)
+    if status is not None:
+        query = query.where(BuyingGroup.status == status.value)
 
-    if status:
-        filters.append(BuyingGroup.status == status.value)
-
-    if filters:
-        query = query.where(and_(*filters))
-
-    query = query.order_by(BuyingGroup.created_at.desc())
-    results = db.execute(query).unique().scalars().all()
-
-    return [_to_group_read(g, current_user.id) for g in results]
+    results = db.execute(query.order_by(BuyingGroup.created_at.desc())).unique().scalars().all()
+    return [_to_group_read(group, current_user.id) for group in results]
 
 
 @router.get("/{group_id}", response_model=GroupRead)
@@ -222,6 +221,51 @@ def get_buying_group_details(
             )
 
     return _to_group_read(group, current_user.id)
+
+
+@router.get("/{group_id}/timeline", response_model=List[GroupTimelineEvent])
+def group_timeline(
+    group_id: str,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> List[GroupTimelineEvent]:
+    """Privacy-safe status history for group members, organizer and admins."""
+    group = db.get(BuyingGroup, group_id)
+    if not group:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Buying group not found")
+
+    is_member = db.execute(
+        select(GroupMember.id).where(
+            GroupMember.group_id == group_id,
+            GroupMember.user_id == current_user.id,
+        )
+    ).first() is not None
+    if not (is_member or group.organizer_id == current_user.id or current_user.role == UserRole.ADMIN.value):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Group history is for group members only")
+
+    # Do not expose audit details, user IDs, household addresses, or financial data.
+    allowed = {
+        "GROUP_CREATED": "Group created",
+        "GROUP_STATUS_CHANGED": "Group status updated",
+        "DEMAND_PUBLISHED": "Grocery demand published",
+        "QUOTATION_SELECTED": "Supplier quotation selected",
+        "ORDER_RECALCULATED": "Order recalculated",
+        "ORDER_LOCKED": "Group order locked",
+        "GROUP_PURCHASE_CANCELLED": "Group purchase cancelled",
+    }
+    logs = db.scalars(
+        select(AuditLog).where(
+            AuditLog.entity_type == "BUYING_GROUP",
+            AuditLog.entity_id == group_id,
+            AuditLog.action.in_(allowed),
+        ).order_by(AuditLog.created_at, AuditLog.id)
+    ).all()
+    events = [GroupTimelineEvent(action="GROUP_CREATED", label="Group created", created_at=group.created_at)]
+    for log in logs:
+        if log.action == "GROUP_CREATED":
+            continue
+        events.append(GroupTimelineEvent(action=log.action, label=allowed[log.action], created_at=log.created_at))
+    return events
 
 
 @router.patch("/{group_id}", response_model=GroupRead)
@@ -262,6 +306,7 @@ def update_buying_group(
         if dl.tzinfo is None:
             dl = dl.replace(tzinfo=timezone.utc)
         group.deadline = dl
+    original_status = group.status
     if payload.status is not None:
         group.status = payload.status.value
     if payload.min_members is not None:
@@ -269,6 +314,10 @@ def update_buying_group(
 
     group.version += 1
     db.commit()
+    if group.status != original_status:
+        log_audit_event("BUYING_GROUP", group.id, "GROUP_STATUS_CHANGED", db,
+                        actor_user_id=current_user.id, actor_role=current_user.role,
+                        details={"from": original_status, "to": group.status})
     db.refresh(group)
 
     return _to_group_read(group, current_user.id)

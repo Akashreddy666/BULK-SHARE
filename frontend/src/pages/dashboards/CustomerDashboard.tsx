@@ -177,7 +177,7 @@ export function CustomerDashboard({ onOpenOrganizer }: { onOpenOrganizer: () => 
 
   const search = searchTerm.trim().toLowerCase()
   const myGroups = groups.filter((group) => group.is_member)
-  const nearbyGroups = groups.filter((group) => group.visibility === 'PUBLIC')
+  const nearbyGroups = groups.filter((group) => group.visibility === 'PUBLIC' && (!user?.neighborhood_id || group.neighborhood_id === user.neighborhood_id))
   const filteredGroups = (activeTab === 'my_groups' ? myGroups : nearbyGroups).filter((group) =>
     (!openOnly || group.status === 'OPEN') &&
     [group.name, group.neighborhood?.name].some((value) => value?.toLowerCase().includes(search))
