@@ -212,7 +212,7 @@ def setup_m4_data(db_session: Session):
     }
 
 
-def test_select_quotation_and_start_round_1(setup_m4_data):
+def test_select_quotation_and_start_round_1(setup_m4_data, db_session):
     """Test organizer selecting quotation moves group to CONFIRMING and seeds member approvals."""
     data = setup_m4_data
     token = create_demo_token(
@@ -227,6 +227,32 @@ def test_select_quotation_and_start_round_1(setup_m4_data):
         "deadline_hours": 48,
         "notes": "Selected Apex Wholesale for high quality and best price.",
     }
+
+    customer_token = create_demo_token(
+        user_id=data["cust1"].id,
+        email=data["cust1"].email,
+        role=UserRole.CUSTOMER.value,
+        supabase_uid=data["cust1"].supabase_uid,
+    )
+    forbidden = client.post(
+        f"/api/v1/groups/{data['group_id']}/select-quotation",
+        json=payload,
+        headers={"Authorization": f"Bearer {customer_token}"},
+    )
+    assert forbidden.status_code == 403
+
+    quote = db_session.get(SupplierQuotation, data["quote_id"])
+    quote.valid_until = datetime.now(timezone.utc) - timedelta(minutes=1)
+    db_session.commit()
+    expired = client.post(
+        f"/api/v1/groups/{data['group_id']}/select-quotation",
+        json=payload,
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert expired.status_code == 400
+    assert "expired" in expired.json()["detail"].lower()
+    quote.valid_until = datetime.now(timezone.utc) + timedelta(days=3)
+    db_session.commit()
 
     response = client.post(
         f"/api/v1/groups/{data['group_id']}/select-quotation",
@@ -281,6 +307,26 @@ def test_member_confirmation_flow(setup_m4_data):
     assert res["delivery_address"] == "Flat 302, Green Glen Layout, Indiranagar"
     assert res["total_household_cost"] == 720.0  # 2 packs * 360
     assert res["total_household_savings"] == 180.0  # (450 - 360) * 2
+
+    # A customer cannot lock; the organizer cannot lock while their
+    # own household confirmation remains pending.
+    organizer_token = create_demo_token(
+        user_id=data["org"].id,
+        email=data["org"].email,
+        role=UserRole.CUSTOMER.value,
+        supabase_uid=data["org"].supabase_uid,
+    )
+    denied = client.post(
+        f"/api/v1/groups/{data['group_id']}/lock-order",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert denied.status_code == 403
+    pending = client.post(
+        f"/api/v1/groups/{data['group_id']}/lock-order",
+        headers={"Authorization": f"Bearer {organizer_token}"},
+    )
+    assert pending.status_code == 400
+    assert "every household" in pending.json()["detail"].lower()
 
     # Check round progress
     round_res = client.get(
