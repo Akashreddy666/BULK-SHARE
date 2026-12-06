@@ -48,16 +48,21 @@ export class ApiError extends Error {
   }
 }
 
+// Avoid duplicating real Supabase access tokens in application localStorage.
+// Supabase manages its own session refresh; demo access is tab-scoped.
+let activeAccessToken: string | null = null
+const DEMO_SESSION_KEY = 'bulkshare_demo_session'
+
 export function getStoredToken(): string | null {
-  return localStorage.getItem('bulkshare_token')
+  return activeAccessToken ?? sessionStorage.getItem(DEMO_SESSION_KEY)
 }
 
-export function setStoredToken(token: string | null): void {
-  if (token) {
-    localStorage.setItem('bulkshare_token', token)
-  } else {
-    localStorage.removeItem('bulkshare_token')
-  }
+export function setStoredToken(token: string | null, persistDemo = false): void {
+  activeAccessToken = token
+  sessionStorage.removeItem(DEMO_SESSION_KEY)
+  // Remove tokens stored by earlier BULK SHARE releases.
+  localStorage.removeItem('bulkshare_token')
+  if (token && persistDemo) sessionStorage.setItem(DEMO_SESSION_KEY, token)
 }
 
 async function request<T>(endpoint: string, options: RequestInit = {}): Promise<T> {
