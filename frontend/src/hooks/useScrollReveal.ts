@@ -1,8 +1,8 @@
 import { useEffect, type RefObject } from 'react'
 
 /**
- * Progressive enhancement: content stays visible unless IntersectionObserver
- * and motion preferences permit scroll reveal. Each element animates once.
+ * Progressive scroll reveals, including cards added after an API response.
+ * Content is always visible if motion is reduced or observers are unavailable.
  */
 export function useScrollReveal(containerRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
@@ -12,7 +12,10 @@ export function useScrollReveal(containerRef: RefObject<HTMLElement | null>) {
     const preference = window.matchMedia?.('(prefers-reduced-motion: reduce)')
     if (preference?.matches) return
 
-    const elements = Array.from(container.querySelectorAll<HTMLElement>('[data-reveal]'))
+    const seen = new WeakSet<HTMLElement>()
+    const tracked = new Set<HTMLElement>()
+    let disabled = false
+
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
         if (!entry.isIntersecting) continue
@@ -21,28 +24,52 @@ export function useScrollReveal(containerRef: RefObject<HTMLElement | null>) {
       }
     }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' })
 
-    for (const element of elements) {
+    const addElement = (element: HTMLElement) => {
+      if (seen.has(element) || disabled) return
+      seen.add(element)
+      tracked.add(element)
       element.classList.add('reveal-pending')
       observer.observe(element)
     }
 
+    const scan = (root: HTMLElement) => {
+      if (root.matches('[data-reveal]')) addElement(root)
+      root.querySelectorAll<HTMLElement>('[data-reveal]').forEach(addElement)
+    }
+
+    scan(container)
+    const mutationObserver = typeof MutationObserver !== 'undefined'
+      ? new MutationObserver((mutations) => {
+          if (disabled) return
+          for (const mutation of mutations) {
+            for (const node of mutation.addedNodes) {
+              if (node instanceof HTMLElement) scan(node)
+            }
+          }
+        })
+      : null
+    mutationObserver?.observe(container, { childList: true, subtree: true })
+
     const onPreferenceChange = () => {
       if (!preference?.matches) return
+      disabled = true
       observer.disconnect()
-      for (const element of elements) {
+      mutationObserver?.disconnect()
+      for (const element of tracked) {
         element.classList.remove('reveal-pending')
         element.classList.add('is-revealed')
       }
     }
-
     preference?.addEventListener?.('change', onPreferenceChange)
 
     return () => {
       observer.disconnect()
+      mutationObserver?.disconnect()
       preference?.removeEventListener?.('change', onPreferenceChange)
-      for (const element of elements) {
+      for (const element of tracked) {
         element.classList.remove('reveal-pending', 'is-revealed')
       }
+      tracked.clear()
     }
   }, [containerRef])
 }
