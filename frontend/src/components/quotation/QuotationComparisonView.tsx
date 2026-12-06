@@ -54,7 +54,7 @@ export const QuotationComparisonView: React.FC<QuotationComparisonViewProps> = (
       </div>
 
       {/* Grid of Quotation Cards */}
-      <div className="grid grid-cols-1 gap-4">
+      <div className="list-stagger grid grid-cols-1 gap-4">
         {sorted.map((quote) => (
           <QuotationCard
             key={quote.id}
