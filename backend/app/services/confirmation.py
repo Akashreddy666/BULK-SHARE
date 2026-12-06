@@ -8,7 +8,7 @@ from fastapi import HTTPException, status
 from app.models.group import BuyingGroup, GroupStatus, GroupMember
 from app.models.grocery_list import GroceryListItem
 from app.models.catalog import ProductVariant
-from app.models.quotation import SupplierQuotation, QuotationItem, QuotationStatus
+from app.models.quotation import SupplierQuotation, QuotationItem, QuotationStatus, DemandSnapshot
 from app.models.order import (
     ConfirmationRound,
     MemberConfirmation,
@@ -47,6 +47,25 @@ def start_confirmation_round(
 
     if not quotation:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Supplier quotation not found")
+
+    if group.status != GroupStatus.QUOTING.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Group is not accepting supplier quotations")
+    snapshot = db.get(DemandSnapshot, quotation.demand_snapshot_id)
+    if snapshot is None or snapshot.group_id != group_id:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation belongs to another buying group")
+    if quotation.status != QuotationStatus.SUBMITTED.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation is not available for selection")
+    valid_until = quotation.valid_until
+    if valid_until.tzinfo is None:
+        valid_until = valid_until.replace(tzinfo=timezone.utc)
+    if valid_until <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation has expired; request a fresh supplier quote")
+
+    existing_round = db.execute(
+        select(ConfirmationRound.id).where(ConfirmationRound.group_id == group_id)
+    ).first()
+    if existing_round is not None:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A confirmation round already exists for this group")
 
     # Mark this quotation ACCEPTED, mark other submitted quotes as REJECTED
     quotation.status = QuotationStatus.ACCEPTED.value
@@ -386,6 +405,11 @@ def lock_group_order(
     if not group:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Group not found")
 
+    if group.organizer_id != locked_by_user_id:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Only the group organizer can lock the order")
+    if group.status != GroupStatus.CONFIRMING.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Group must be in confirming state to lock")
+
     # Get latest confirmation round
     round_record = (
         db.execute(
@@ -411,6 +435,17 @@ def lock_group_order(
         .all()
     )
 
+    if round_record.status != RoundStatus.OPEN.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Confirmation round is not open")
+    if not confirmations:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="No household confirmations exist")
+    if any(c.status == MemberConfirmationStatus.PENDING.value for c in confirmations):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Wait for every household to accept or reject")
+    if round_record.round_number == 1 and any(
+        c.status == MemberConfirmationStatus.REJECTED.value for c in confirmations
+    ):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="A member rejected the quote. Run the final recalculation round before locking")
+
     # Check if there are any rejections in the final round
     rejections = [c for c in confirmations if c.status == MemberConfirmationStatus.REJECTED.value]
     if rejections and round_record.round_number >= 2:
@@ -434,6 +469,10 @@ def lock_group_order(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail="Final confirmation round failed. Group purchase has been cancelled per business rules.",
         )
+
+    accepted_members = sum(c.status == MemberConfirmationStatus.ACCEPTED.value for c in confirmations)
+    if accepted_members < group.min_members:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Not enough accepted households to meet the group's minimum threshold")
 
     # Calculate final totals
     total_wholesale = sum(c.total_household_cost for c in confirmations if c.status == MemberConfirmationStatus.ACCEPTED.value)
