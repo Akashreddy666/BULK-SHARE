@@ -156,10 +156,10 @@ export function AdminDashboard() {
       {totalsAvailable && tab === 'orders' && (
         <Card>
           <CardHeader><CardTitle>Procurement &amp; simulated payments</CardTitle><CardDescription>Track collection, issue a purchase order and follow fulfillment.</CardDescription></CardHeader>
-          <CardContent className="grid gap-3 lg:grid-cols-2">
+          <CardContent className="list-stagger grid gap-3 lg:grid-cols-2">
             {orders.length === 0 && <p className="text-sm text-slate-600">Locked group purchases will appear here.</p>}
             {orders.map((record) => (
-              <article key={record.order.id} className="min-w-0 space-y-3 rounded-xl border border-line bg-canvas p-4">
+              <article key={record.order.id} className="premium-card min-w-0 space-y-3 rounded-xl border border-line bg-canvas p-4">
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="font-bold text-brand-950">{record.group.name}</h3>
                   <Badge variant={record.procurement ? 'success' : 'warning'}>{record.procurement ? statusLabel(record.procurement.status) : 'Purchase order pending'}</Badge>
