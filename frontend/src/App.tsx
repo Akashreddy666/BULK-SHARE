@@ -8,6 +8,7 @@ import { AuthModal } from '@/components/auth/AuthModal'
 import { DemoRoleSwitcher } from '@/components/auth/DemoRoleSwitcher'
 import { LandingPage } from '@/pages/LandingPage'
 import { PanelLoading } from '@/components/dashboard/Dashboard'
+import { demoModeEnabled } from '@/lib/demoMode'
 
 const CustomerDashboard = lazy(() => import('@/pages/dashboards/CustomerDashboard').then((module) => ({ default: module.CustomerDashboard })))
 const OrganizerDashboard = lazy(() => import('@/pages/dashboards/OrganizerDashboard').then((module) => ({ default: module.OrganizerDashboard })))
@@ -115,11 +116,11 @@ const AppContent: React.FC = () => {
       )}
 
       {/* Evaluator Demo Role Switcher */}
-      <DemoRoleSwitcher
+      {demoModeEnabled && <DemoRoleSwitcher
         isOpen={demoSwitcherOpen}
         onClose={() => setDemoSwitcherOpen(false)}
         onNavigateToDashboard={openDashboard}
-      />
+      />}
     </div>
   )
 }
