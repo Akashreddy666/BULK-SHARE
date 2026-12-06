@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Users,
   Clock,
@@ -14,7 +14,7 @@ import {
   ShieldAlert,
   AlertCircle,
 } from 'lucide-react'
-import { BuyingGroup, GroupInvitation } from '@/types'
+import { BuyingGroup, GroupInvitation, GroupTimelineEvent } from '@/types'
 import { api, ApiError } from '@/services/api'
 import { Modal } from '@/components/ui/Modal'
 import { Button } from '@/components/ui/Button'
@@ -49,6 +49,19 @@ export const GroupDetailModal: React.FC<GroupDetailModalProps> = ({
   const [isLeaving, setIsLeaving] = useState(false)
   const [isJoining, setIsJoining] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [timeline, setTimeline] = useState<GroupTimelineEvent[]>([])
+  const [timelineLoading, setTimelineLoading] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || !group?.is_member && !group?.is_organizer) return
+    let active = true
+    setTimelineLoading(true)
+    api.getGroupTimeline(group.id)
+      .then((events) => { if (active) setTimeline(events) })
+      .catch(() => { if (active) setTimeline([]) })
+      .finally(() => { if (active) setTimelineLoading(false) })
+    return () => { active = false }
+  }, [isOpen, group?.id, group?.is_member, group?.is_organizer])
 
   if (!group) return null
 
@@ -199,6 +212,29 @@ export const GroupDetailModal: React.FC<GroupDetailModalProps> = ({
             </span>
           </div>
         </div>
+
+
+        {(isMember || isOrganizer) && (
+          <section aria-label="Group activity history" className="rounded-xl border border-line bg-white p-3.5">
+            <h3 className="font-bold text-brand-950">Group activity</h3>
+            <p className="mt-1 text-xs text-slate-600">
+              Status: <span className="font-semibold">{group.status.replace(/_/g, ' ')}</span>. Your group remains available in My Buying Groups through every stage.
+            </p>
+            {timelineLoading ? (
+              <p role="status" className="mt-3 text-xs text-slate-500">Loading activity...</p>
+            ) : (
+              <ol className="mt-3 space-y-2 border-l-2 border-brand-200 pl-3">
+                {timeline.map((event, index) => (
+                  <li key={event.action + event.created_at + index} className="text-xs text-ink">
+                    <span className="font-semibold">{event.label}</span>
+                    <span className="ml-2 text-slate-500">{formatDate(event.created_at)}</span>
+                  </li>
+                ))}
+                {timeline.length === 0 && <li className="text-xs text-slate-500">No activity history available yet.</li>}
+              </ol>
+            )}
+          </section>
+        )}
 
         {/* Organizer Section: Invite Generator */}
         {isOrganizer && (
