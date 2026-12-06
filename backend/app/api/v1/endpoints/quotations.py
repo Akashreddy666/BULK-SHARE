@@ -7,8 +7,9 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.core.database import get_db
 from app.core.security import get_current_user
+from app.core.group_access import require_group_member
 from app.models.user import User, UserRole
-from app.models.group import BuyingGroup
+from app.models.group import BuyingGroup, GroupVisibility, GroupStatus
 from app.models.wholesale import SupplierProfile
 from app.models.catalog import ProductVariant
 from app.models.quotation import (
@@ -66,6 +67,19 @@ def list_group_quotations(
     List all quotations submitted by wholesalers for this buying group's demand snapshots.
     Includes itemized breakdown and calculated savings vs retail reference prices.
     """
+    group = db.get(BuyingGroup, group_id)
+    if group is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Buying group not found")
+    supplier_profile = None
+    if current_user.role == UserRole.SUPPLIER.value:
+        supplier_profile = db.execute(
+            select(SupplierProfile).where(SupplierProfile.user_id == current_user.id)
+        ).scalar_one_or_none()
+        if not supplier_profile or not supplier_profile.is_verified or group.visibility != GroupVisibility.PUBLIC.value:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Supplier cannot view this group's quotes")
+    else:
+        require_group_member(db, group_id, current_user)
+
     # Fetch snapshots for this group
     snapshots = (
         db.execute(select(DemandSnapshot).where(DemandSnapshot.group_id == group_id))
@@ -95,6 +109,9 @@ def list_group_quotations(
 
     results = []
     for q in quotes:
+        # Suppliers can track their own bids but cannot read competing bids.
+        if supplier_profile is not None and q.supplier_id != supplier_profile.id:
+            continue
         snap = snapshot_map.get(q.demand_snapshot_id)
         if snap:
             results.append(_hydrate_quotation_read(q, snap))
@@ -131,6 +148,15 @@ def submit_quotation(
             detail="Demand snapshot not found",
         )
 
+    group = db.get(BuyingGroup, snapshot.group_id)
+    if group is None or group.status != GroupStatus.QUOTING.value or group.visibility != GroupVisibility.PUBLIC.value:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="This quotation opportunity is no longer open")
+    expires_at = payload.valid_until
+    if expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=timezone.utc)
+    if expires_at <= datetime.now(timezone.utc):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation expiration must be in the future")
+
     # Parse demand snapshot data to get pack requirements per variant
     try:
         snapshot_items = json.loads(snapshot.snapshot_data).get("items", [])
@@ -138,6 +164,11 @@ def submit_quotation(
         snapshot_items = []
 
     demand_packs_map = {it["variant_id"]: it["total_packs"] for it in snapshot_items}
+    submitted_variants = [item.variant_id for item in payload.items]
+    if not submitted_variants or len(submitted_variants) != len(set(submitted_variants)):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quotation must contain unique product variants")
+    if any(variant_id not in demand_packs_map for variant_id in submitted_variants):
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Quoted product is not in the group's demand snapshot")
 
     # 3. Create Quotation and Line Items
     quotation = SupplierQuotation(
@@ -210,6 +241,15 @@ def get_quotation_detail(
     if not quote:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Quotation not found")
 
+    if current_user.role == UserRole.SUPPLIER.value:
+        owned = db.execute(select(SupplierProfile.id).where(
+            SupplierProfile.user_id == current_user.id,
+            SupplierProfile.id == quote.supplier_id,
+        )).first()
+        if owned is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Not your supplier quotation")
+    else:
+        require_group_member(db, quote.demand_snapshot.group_id, current_user)
     return _hydrate_quotation_read(quote, quote.demand_snapshot)
 
 
@@ -227,4 +267,14 @@ def get_snapshot_detail(
     if not snapshot:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Snapshot not found")
 
+    if current_user.role == UserRole.SUPPLIER.value:
+        group = db.get(BuyingGroup, snapshot.group_id)
+        profile = db.execute(select(SupplierProfile).where(
+            SupplierProfile.user_id == current_user.id,
+            SupplierProfile.is_verified.is_(True),
+        )).scalar_one_or_none()
+        if group is None or group.visibility != GroupVisibility.PUBLIC.value or profile is None:
+            raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Supplier cannot view this RFQ")
+    else:
+        require_group_member(db, snapshot.group_id, current_user)
     return snapshot
