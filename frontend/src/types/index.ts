@@ -86,6 +86,12 @@ export interface BuyingGroup {
   is_organizer: boolean
 }
 
+export interface GroupTimelineEvent {
+  action: string
+  label: string
+  created_at: string
+}
+
 export interface CreateGroupInput {
   name: string
   description?: string
