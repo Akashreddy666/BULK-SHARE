@@ -1,11 +1,12 @@
 from typing import List, Optional
-from fastapi import APIRouter, Depends, status, Query
+from fastapi import APIRouter, Depends, status, Query, HTTPException
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.core.security import get_current_user
-from app.models.user import User
+from app.core.group_access import require_order_member
+from app.models.user import User, UserRole
 from app.models.dispute import OrderDispute
 from app.schemas.dispute import (
     DisputeCreateRequest,
@@ -33,6 +34,7 @@ def create_order_dispute(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    require_order_member(db, group_order_id, current_user)
     dispute = raise_dispute(
         db=db,
         group_order_id=group_order_id,
@@ -66,9 +68,11 @@ def list_order_disputes(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
-    disputes = db.execute(
-        select(OrderDispute).where(OrderDispute.group_order_id == group_order_id)
-    ).scalars().all()
+    require_order_member(db, group_order_id, current_user)
+    query = select(OrderDispute).where(OrderDispute.group_order_id == group_order_id)
+    if current_user.role != UserRole.ADMIN.value:
+        query = query.where(OrderDispute.user_id == current_user.id)
+    disputes = db.execute(query).scalars().all()
 
     return [
         OrderDisputeRead(
@@ -99,6 +103,8 @@ def admin_list_disputes(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
+    if current_user.role != UserRole.ADMIN.value:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Administrator access required")
     return get_admin_disputes(db=db, filter_status=status_filter)
 
 
