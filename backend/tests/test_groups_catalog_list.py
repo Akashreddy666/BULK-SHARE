@@ -264,6 +264,7 @@ def test_grocery_list_crud_and_privacy(
     item_data = add_resp.json()
     assert item_data["pack_quantity"] == 2
     assert item_data["brand_preference"] == "EXACT"
+    assert item_data["estimated_item_retail_total"] == 3300.00
     item_id = item_data["id"]
 
     # Validation: pack_quantity <= 0 must fail (sealed packs only, positive integer)
@@ -281,6 +282,8 @@ def test_grocery_list_crud_and_privacy(
     assert len(my_items["items"]) == 1
     assert my_items["items"][0]["id"] == item_id
     assert my_items["total_packs"] == 2
+    assert my_items["items"][0]["estimated_item_retail_total"] == 3300.00
+    assert my_items["total_reference_retail_price"] == 3300.00
 
     # PRIVACY ISOLATION (FR-LIST-04): Customer 2 must NOT see Customer 1's grocery list items!
     cust2_items_resp = client.get(f"/api/v1/groups/{group_id}/my-items", headers=second_customer_auth_headers)
@@ -296,6 +299,7 @@ def test_grocery_list_crud_and_privacy(
     assert update_resp.status_code == 200
     assert update_resp.json()["pack_quantity"] == 3
     assert update_resp.json()["brand_preference"] == "FLEXIBLE"
+    assert update_resp.json()["estimated_item_retail_total"] == 4950.00
 
     # Customer 1 deletes item
     del_resp = client.delete(f"/api/v1/groups/{group_id}/my-items/{item_id}", headers=customer_auth_headers)
