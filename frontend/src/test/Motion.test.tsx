@@ -40,7 +40,17 @@ describe('scroll reveal enhancements', () => {
     expect(item).toHaveClass('reveal-pending')
 
     act(() => {
-      callback?.([{ target: item, isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver)
+      const bounds = item.getBoundingClientRect()
+      const entry: IntersectionObserverEntry = {
+        target: item,
+        isIntersecting: true,
+        intersectionRatio: 1,
+        boundingClientRect: bounds,
+        intersectionRect: bounds,
+        rootBounds: null,
+        time: 0,
+      }
+      callback?.([entry], {} as IntersectionObserver)
     })
     expect(item).toHaveClass('is-revealed')
   })
