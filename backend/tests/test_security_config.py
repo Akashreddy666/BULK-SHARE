@@ -8,7 +8,7 @@ DEFAULT_DEMO_SECRET = "bulk-share-demo-secret-key-2026-milestone1"
 
 
 def test_production_rejects_demo_mode_regardless_of_signing_secret():
-    with pytest.raises(ValidationError, match="DEMO_JWT_SECRET"):
+    with pytest.raises(ValidationError, match="DEMO_MODE"):
         Settings(
             ENVIRONMENT="production",
             DEMO_MODE=True,
